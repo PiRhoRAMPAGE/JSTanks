@@ -240,12 +240,12 @@ the challenge. For fair play, limit your code's interaction exclusively to the p
 ## Powerups
 
 | Powerup Name    | Icon           | Description
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| --------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 | `armor`         | 🛡️             | Reduces damage taken by missiles and collisions by 50%.
 | `energy`        | 🔋             | Increases your tank's energy by the specified amount. 
 | `repair`        | 🧰             | While active tank regains 2 units of energy per iteration. 
 | `speed`         | ⚡️             | Doubles the number of iterations your tank gets per frame.
-| `satlink`       | 📡             | Gives the radar full arena knowledge via satelite linkup.
+| `jammer`        | 📡             | Reduces your tanks visibility to opponent radar by 50%.
 | `guncool`       | ❄️             | Decreases gunheat by half and doubles the guns rate of cooling. 
 | `firepower`     | 🔥             | Doubles the energy of missiles fired by your tank (energy becomes `energy * 2 * MISSILE_ENERGY_MULTIPLIER`). 
 | `airstrike`     | ✈             | Calls in a support aircraft to fly over the arena and fire missiles at the opponent tank with the highest energy.

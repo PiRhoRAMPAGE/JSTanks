@@ -23,8 +23,8 @@ function main(tank, arena) {
         "armor": 0.9,
         "airstrike": 0.8,
         "firepower": 0.7,
+        "jammer": 0.7,
         "guncool": 0.6,
-        "satlink": 0.1,
     };
 
     let target = null;

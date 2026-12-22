@@ -1029,7 +1029,10 @@ class Tank {
                 const currentRadarArcDegrees = this.radarArc * MAX_RADAR_ARC_DEGREES;
 
                 // Check if the target is within the radar's arc
-                if (this.powerup.type === "satlink" || angleDifference <= currentRadarArcDegrees / 2 + Math.atan2(other.size, distance) * 180 / Math.PI) {
+                const jammer = other.powerup.type === "jammer" && other.powerup.amount > 0;
+                const jammed = jammer && Math.random() < 0.5;
+                const inRadar = angleDifference <= currentRadarArcDegrees / 2 + Math.atan2(other.size, distance) * 180 / Math.PI;
+                if (!jammed && inRadar) {
                     this.detectedTanks.push({
                         iteration: other.iteration,
                         index: other.index,

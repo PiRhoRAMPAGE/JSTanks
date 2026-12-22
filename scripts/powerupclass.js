@@ -2,7 +2,7 @@ const P_ARMOR = 0;
 const P_ENERGY = 1;
 const P_REPAIR = 2;
 const P_SPEED = 3;
-const P_SATLINK = 4;
+const P_JAMMER = 4;
 const P_GUNCOOL = 5;
 const P_FIREPOWER = 6;
 const P_AIRSTRIKE = 7;
@@ -16,7 +16,7 @@ function spawnPowerup(powerupType, amount, x, y) {
         { type: "energy",           weight: 1.0 },
         { type: "repair",           weight: 1.0 },
         { type: "speed",            weight: 1.0 }, // Attribute powerups
-        { type: "satlink",          weight: 1.0 },
+        { type: "jammer",          weight: 1.0 },
         { type: "guncool",          weight: 1.0 }, // Weapon powerups
         { type: "firepower",        weight: 1.0 }, 
         { type: "airstrike",        weight: 1.0 },
@@ -77,7 +77,7 @@ class PowerUp {
             this.color = "#ffd500";
             this.symbol = "⚡️";
         }
-        if (type === "satlink") {
+        if (type === "jammer") {
             this.color = "#ff00ff";
             this.symbol = "📡";
         }
