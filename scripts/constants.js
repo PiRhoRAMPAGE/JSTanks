@@ -35,8 +35,8 @@ const MAX_COLLISION_DAMAGE = MAX_TANK_ENERGY / 4;
 const MOVEMENT_COST_MULTIPLIER = 0.25;
 
 // Missiles
-const MISSILE_SPEED = 10;
-const MIN_MISSILE_SIZE = 1;
+const MISSILE_SPEED = MAX_ACTUAL_SPEED * (10 / 2.4);
+const MIN_MISSILE_SIZE = 2;
 const MAX_MISSILE_SIZE = TANK_SIZE / 10;
 const MAX_MISSILE_ENERGY = 50;
 const MISSILE_FLIGHT_COST = 1;
@@ -49,10 +49,8 @@ const SPAWN_POWERUP_PROBABILITY = urlParams.get("pspawn") || 0.002;
 const MIN_POWERUP_AMOUNT = 100;
 const MAX_POWERUP_AMOUNT = 1000;
 const POWERUP_PICKUP_DURATION = 250;
+const POWERUP_DAMAGE_MULTIPLIER = 1.00; // percentage of damage powerups take from missile hits
 
-// Scoring
-const DAMAGE_DEALT_POINTS = 1;
-const SURVIVAL_BONUS_POINTS = 1000;
-const ACCURACY_BONUS_POINTS = 1000;
-const TANK_SPEED_BONUS_POINTS = 1000;
-
+// Scoring & Penalties
+const SCORE_MULTIPLIER = 1.00;
+const TOURNAMENT_MATCHES = 50;

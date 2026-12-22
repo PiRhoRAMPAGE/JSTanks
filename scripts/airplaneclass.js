@@ -69,7 +69,7 @@ class Airplane {
         const ammoRemaining = this.missilesFired <= this.ammo;
         const outOfGas = this.iteration > this.maxIterations;
         const targetDead = this.target.energy <= 0;
-        if (targetDead ||outOfGas || !ammoRemaining) {
+        if (targetDead || outOfGas || !ammoRemaining) {
             this.turnRate = 0;
         }
         const boundary = ARENA_WIDTH;
@@ -82,13 +82,17 @@ class Airplane {
         if (this.gunHeat > 0) {
             this.gunHeat--;
         }
-        const gunCool = this.gunHeat === 0;
-        const targetAlive = this.target.energy > 0;
+        const targetAlive = !targetDead;
         const targetDistance = Math.sqrt((this.y - this.target.y) ** 2 + (this.x - this.target.x) ** 2);        
         const shotAligned = Math.abs(angleDiff) < 90;
-        const inRange = targetDistance < MAX_X / 2;
         const notOwner = this.target.index !== this.owner.index;
-        if (ammoRemaining && gunCool && targetAlive && shotAligned && inRange && notOwner) {
+        const aimLocked = shotAligned && ammoRemaining && notOwner && targetAlive;
+        const gunCool = this.gunHeat === 0;
+        const inRange = targetDistance < MAX_X / 2;
+        if (targetAlive && notOwner && ammoRemaining && !outOfGas && gunCool) {
+            this.drawCrosshair(ctx, this.target.x, this.target.y);
+        }
+        if (aimLocked && inRange && gunCool) {
             const missile = new Missile(this, this.missilesFired, this.x, this.y, angleToTarget, 250);
             arena.missiles.push(missile);                
             this.gunHeat = 50;
@@ -118,4 +122,44 @@ class Airplane {
         });
         ctx.restore();        
     }
+
+    drawCrosshair(ctx, x, y) {
+        const size = TANK_SIZE * 7;
+        const color = "red";
+        const gap = size * 0.4;
+        const lineLength = (size - gap) / 3;
+        x += MAX_X;
+        y += MAX_Y;
+        ctx.save();
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+
+        // Blink
+        ctx.globalAlpha = (this.owner.iteration >> 2) & 1;
+
+        // Circle
+        ctx.arc(x, y, size / 3, 0, Math.PI * 2);
+
+        // Top Line
+        ctx.moveTo(x, y - gap / 2);
+        ctx.lineTo(x, y - (gap / 2 + lineLength));
+
+        // Bottom Line
+        ctx.moveTo(x, y + gap / 2);
+        ctx.lineTo(x, y + (gap / 2 + lineLength));
+
+        // Left Line
+        ctx.moveTo(x - gap / 2, y);
+        ctx.lineTo(x - (gap / 2 + lineLength), y);
+
+        // Right Line
+        ctx.moveTo(x + gap / 2, y);
+        ctx.lineTo(x + (gap / 2 + lineLength), y);
+
+        ctx.stroke();
+        ctx.restore();
+    }    
 }
+

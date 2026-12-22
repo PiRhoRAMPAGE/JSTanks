@@ -1,5 +1,7 @@
+let tournamentStart = Date.now();
 let tournamentMatch = [];
 let tournamentIndex = urlParams.has("tournamentindex") ? urlParams.get("tournamentindex") : 0;
+let tournamentSeed = urlParams.has("seed") ? urlParams.get("seed") : Date.now();
 const isTournament = urlParams.has("tournament");
 
 if (urlParams.has("tournament")) {
@@ -11,17 +13,18 @@ if (urlParams.has("tournament")) {
             }
         });
     });
-    tournamentMatch = deterministicShuffle(tournamentMatch, tanks.length * 100);
+    tournamentMatch = deterministicShuffle(tournamentMatch, tournamentSeed || tanks.length * 100);
     document.getElementById("btnLeaderboard").title = "Hide the leaderboard.";
     document.getElementById("btnLeaderboard").innerHTML = "<center>Hide<br>Ranks</center>";
     document.getElementById("divLeaderboard").style.display = "flex";
 }
 
 function startTournament() {
+    tournamentStart = Date.now();
     let url = location;
-    url = `${location.origin + location.pathname}?tournament&start&headless`;
-    if (urlParams.has("matches")) url += `&matches=${urlParams.get("matches")}`
-    if (urlParams.has("pspawn")) url += `&pspawn=${urlParams.get("pspawn")}`
+    url = `${location.origin + location.pathname}?matches=${TOURNAMENT_MATCHES}&seed=${tournamentSeed}&tournament&start&headless`;
+    if (urlParams.has("matches")) url += `&matches=${urlParams.get("matches")}`;
+    if (urlParams.has("pspawn")) url += `&pspawn=${urlParams.get("pspawn")}`;
     location = url;
 }
 
@@ -33,7 +36,12 @@ function getNextMatch() {
         tournamentIndex++;
         return true;
     }
-    return false;
+    else {
+        console.log(`Tournament started: ${tournamentStart}`);
+        console.log(`Tournament ended: ${Date.now()}`);
+        gameOver = true;
+        return false;
+    }
 }
 
 function deterministicShuffle(array, seed) {

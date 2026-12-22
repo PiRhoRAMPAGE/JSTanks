@@ -33,11 +33,16 @@ class Tank {
         this.missilesFired = 0;
         this.missilesHit = 0;
         this.missileInterceptions = 0;
-        this.accuracy = 0;
+        this.accuracy = 0.5;
         this.message = 0;
         this.victoryMessage = "Winner";
         this.tracks = [];
         this.motorSound = playSound("motor", 0.01, 0.1, true);
+
+        // Performance tracking
+        this.ttlExecutionTime = 0;
+        this.avgExecutionTime = 0;
+        this.lastExecutionTime = 0;
 
         // For the explosion
         this.particles = [];
@@ -61,7 +66,6 @@ class Tank {
         this.retained = {}; // An object to retain
         this.handicap = 0;
         this.indicator = { color: "#00ff00", intensity: 0 };
-
     }
     
     update(ctx, arena) {
@@ -109,6 +113,9 @@ class Tank {
             if (this.powerup.type === "armor") {
                 this.damageMultiplier = 0.5;
             }
+            if (this.powerup.type === "repair") {
+                this.energy += 2;
+            }
         } 
         else {
             this.powerup.type = null;
@@ -116,6 +123,12 @@ class Tank {
             this.powerup.color = "#00000000";
         }
         
+        // Handle scoring
+        if (arena.tanks.length > 1) {
+            const ttlEnergy = arena.tanks.reduce((acc, cur) => acc += cur.energy, 0);
+            this.matchScore += this.energy / ttlEnergy * SCORE_MULTIPLIER;
+        }
+
         // Handle energy gain from stalling
         if (this.speed === 0 && this.energy) {
             this.energy++;
@@ -152,7 +165,7 @@ class Tank {
             const damageSeverity = 1 - this.energy / damageThreshold;
             const emitParticle = Math.random() < Math.min(0.9, damageSeverity * 5);
             if (emitParticle) {
-                const isSpark = Math.random() < 0.33;
+                const isSpark = Math.random() < 0.2;
                 this.particles.push({
                     x: this.x + (Math.random() - 0.5) * this.size * 2,
                     y: this.y + (Math.random() - 0.5) * this.size * 2,
@@ -226,7 +239,6 @@ class Tank {
         else if (this.actualSpeed > targetSpeed) {
             this.actualSpeed = Math.max(targetSpeed, this.actualSpeed - TANK_ACCELERATION);
         }
-        this.matchScore += Math.abs(this.speed) * TANK_SPEED_BONUS_POINTS / MAX_ITERATIONS;
         this.x += this.actualSpeed * Math.cos(this.bodyAim * Math.PI / 180);
         this.y += this.actualSpeed * Math.sin(this.bodyAim * Math.PI / 180);
 
@@ -272,7 +284,7 @@ class Tank {
         }
 
         // Calculate tanks accuracy
-        this.accuracy = (this.missilesFired > 0) ? this.missilesHit / this.missilesFired : 0;
+        this.accuracy = (this.missilesFired > 0) ? this.missilesHit / this.missilesFired : 0.5;
 
         // Create a centered proxy of ctx for debugging
         let canvasCtx;
@@ -316,7 +328,8 @@ class Tank {
             index: this.index,
             wins: this.wins,
             losses: this.losses,
-            score: scores[this.index] + this.matchScore|| 0,
+            score: this.matchScore || 0,
+            avgScore: avgScore[this.index] || 0,
             iteration: this.iteration,
             name: this.name,
             color: this.color,
@@ -333,7 +346,7 @@ class Tank {
             bodyTurn: 0,
             bodyAim: this.bodyAim,
             speed: this.speed,
-            actualSpeed: this.speed * this.size / 2.5,
+            actualSpeed: this.actualSpeed,
             gunTurn: 0,
             gunAim: this.gunAim,
             gunHeat: this.gunHeat,
@@ -428,9 +441,17 @@ class Tank {
         
         try {
             // "Brain" function (gets user defined actions)
+            const startTS = performance.now();
             const actions = this.brain(tankData, arenaData);
-            const actionsAreValid = this.validateActions(actions);
+
+            // Collect execution time data
+            const executionTime = (performance.now() - startTS) * 1000;
+            this.lastExecutionTime = executionTime;
+            this.ttlExecutionTime += executionTime;
+            this.avgExecutionTime = this.ttlExecutionTime / (this.iteration + 1);
+
             // Preform the actions
+            const actionsAreValid = this.validateActions(actions);
             if (actionsAreValid) {
                 this.preformActions(arena, actions);
             }
@@ -490,7 +511,8 @@ class Tank {
             "retained",
             "victoryMessage",
             "indicator",
-            "message"
+            "message",
+            "debug"
         ]
         for (let action of required) {
             if (!actions.hasOwnProperty(action)) {
@@ -624,7 +646,6 @@ class Tank {
                     this.indicator.intensity = actions.indicator.intensity;
                 }
                 else {
-                    console.log(actions.indicator)
                     errors.push("tank.indicator.intensity must be a number between 0 and 1");
                 }
             }
@@ -846,7 +867,7 @@ class Tank {
             }
 
             this.particles = []; // Empty particle array
-            for (let i = 0; i < 24; i++) {
+            for (let i = 0; i < 100; i++) {
                 let particleSize = Math.random() * 3;
                 let randomAngle = Math.random() * Math.PI * 2;
                 let randomSpeed = (0.1 + Math.random() * 0.5) * this.size * (6 - particleSize);
@@ -859,7 +880,7 @@ class Tank {
                     size: particleSize,
                     color: colors[~~((Math.random() ** 2) * colors.length)] 
                 });
-                const isSpark = Math.random() < 0.33;
+                const isSpark = Math.random() < 0.8;
                 if (isSpark) {
                     this.particles.push({
                         x: this.x + (Math.random() - 0.5) * this.size * 2,
@@ -876,6 +897,10 @@ class Tank {
         }
 
         ctx.save();
+
+        canvas.style.top += Math.random() * 50 - 25;
+        canvas.style.left += Math.random() * 50 - 25;
+
         ctx.translate(arena.width / 2 + this.x, arena.height / 2 + this.y);
 
         const blastColor = ["#FF4500", "#FFD700", "#FFFFFF"][~~(Math.random() * 3)];
@@ -1004,8 +1029,9 @@ class Tank {
                 const currentRadarArcDegrees = this.radarArc * MAX_RADAR_ARC_DEGREES;
 
                 // Check if the target is within the radar's arc
-                if (angleDifference <= currentRadarArcDegrees / 2 + Math.atan2(other.size, distance) * 180 / Math.PI) {
+                if (this.powerup.type === "satlink" || angleDifference <= currentRadarArcDegrees / 2 + Math.atan2(other.size, distance) * 180 / Math.PI) {
                     this.detectedTanks.push({
+                        iteration: other.iteration,
                         index: other.index,
                         name: other.name,
                         energy: other.energy,
@@ -1042,9 +1068,6 @@ class Tank {
         this.detectedMissiles = [];
         const radarDirection = (this.radarAim + this.bodyAim + this.gunAim + 360000) % 360; // Radar direction in degrees (normalized)
     
-        // Define the maximum radar arc in degrees
-        const MAX_RADAR_ARC_DEGREES = 90;
-    
         arena.missiles.forEach((other) => {
             if (this.index !== other.owner.index && this.state === "alive" && other.state === "fired") {
                 const dx = other.x - this.x;
@@ -1060,7 +1083,7 @@ class Tank {
                 const currentRadarArcDegrees = this.radarArc * MAX_RADAR_ARC_DEGREES;
 
                 // Check if the target is within the radar's arc
-                if (angleDifference <= currentRadarArcDegrees / 2 + Math.atan2(other.size, distance) * 180 / Math.PI) {
+                if (this.powerup.type === "satlink" || angleDifference <= currentRadarArcDegrees / 2 + Math.atan2(other.size, distance) * 180 / Math.PI) {
                     this.detectedMissiles.push({
                         energy: other.energy,
                         size: other.size,
@@ -1087,9 +1110,6 @@ class Tank {
         this.detectedPowerups = [];
         const radarDirection = (this.radarAim + this.bodyAim + this.gunAim + 360000) % 360; // Radar direction in degrees (normalized)
     
-        // Define the maximum radar arc in degrees
-        const MAX_RADAR_ARC_DEGREES = 90;
-    
         arena.powerups.forEach((other) => {
             if (other.state === "active") {
                 const dx = other.x - this.x;
@@ -1105,7 +1125,7 @@ class Tank {
                 const currentRadarArcDegrees = this.radarArc * MAX_RADAR_ARC_DEGREES;
     
                 // Check if the powerup is within the radar's arc
-                if (angleDifference <= currentRadarArcDegrees / 2 + Math.atan2(other.size, distance) * 180 / Math.PI) {
+                if (this.powerup.type === "satlink" || angleDifference <= currentRadarArcDegrees / 2 + Math.atan2(other.size, distance) * 180 / Math.PI) {
                     this.detectedPowerups.push({
                         type: other.type,
                         amount: other.amount,
@@ -1154,10 +1174,6 @@ class Tank {
         
         // Calculate damage
         const damage = (kineticEnergy * multiplier) / 2; // Divide the damage between the tanks
-
-        // Increment match scores
-        this.matchScore += Math.abs(Math.min(damage / 2, other.energy)) * DAMAGE_DEALT_POINTS;
-        other.matchScore += Math.abs(Math.min(damage / 2, this.energy)) * DAMAGE_DEALT_POINTS;
 
         // Apply damage to both tanks
         this.energy = Math.max(0, this.energy - (damage / 2) * this.damageMultiplier);
@@ -1228,8 +1244,9 @@ class Tank {
         this.gunHeat += Math.min(MAX_GUN_HEAT, energy * GUN_HEAT_MULTIPLIER / this.gunCoolMultiplier);
         
         // Create the missile
+        const smart = this.powerup.type === "smart missiles" && this.powerup.amount > 0;
         const missileEnergy = energy * MISSILE_ENERGY_MULTIPLIER * this.firePowerMultiplier * (1 - this.handicap);
-        const missile = new Missile(this, this.missilesFired, this.x, this.y, this.bodyAim + this.gunAim, missileEnergy);
+        const missile = new Missile(this, this.missilesFired, this.x, this.y, this.bodyAim + this.gunAim, missileEnergy, smart);
         arena.missiles.push(missile);
 
         // Set up the muzzle flash

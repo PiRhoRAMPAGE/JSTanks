@@ -1,6 +1,6 @@
 class Missile {
 
-    constructor(owner, id, x, y, aim, energy) {
+    constructor(owner, id, x, y, aim, energy, smart) {
         this.owner = owner;
         this.id = id;
         this.x = x;
@@ -9,6 +9,7 @@ class Missile {
         this.energy = energy;
         this.speed = MISSILE_SPEED;
         this.state = "fired";
+        this.smart = smart;
 
         // Set the initial size of the missile
         this.size = Math.max(MIN_MISSILE_SIZE, MAX_MISSILE_SIZE * this.energy / MAX_MISSILE_ENERGY * this.owner.firePowerMultiplier);
@@ -41,6 +42,19 @@ class Missile {
         else {
             this.energy = EPSILON;
         }
+        const correction = { x: 0, y: 0 };
+        if (this.smart) {
+            const closest = MAX_DISTANCE;
+            this.target = false;
+            arena.tanks.forEach(tank => {
+                if (tank.index !== this.owner.index) {
+                    const dist = getDistance(tank.x, tank.y, this.x, this.y);
+                    if (dist < closest) {
+                        this.target = tank;
+                    }
+                }
+            });          
+        }
         const moveStep = (xAmount, yAmount) => {
             this.x += xAmount;
             this.y += yAmount;
@@ -56,6 +70,11 @@ class Missile {
         };
         const speedFactor = this.speed / 2;
         const remainder = speedFactor - Math.floor(speedFactor);
+        if (this.target) {
+            const targetAngle = getAngle(this.x, this.y, this.target.x, this.target.y);
+            const adjustment = normalizeAngle(targetAngle - this.aim);
+            this.aim += Math.sign(adjustment) * Math.min(Math.abs(adjustment), 1.35);
+        }
         const moveX = Math.cos(this.aim * Math.PI / 180) * 2;
         const moveY = Math.sin(this.aim * Math.PI / 180) * 2;
         for (let i = 0; i < Math.floor(speedFactor); i++) {
@@ -66,6 +85,7 @@ class Missile {
         }
         this.checkForWalls(arena);
         this.checkForTanks(arena);
+        this.checkForPowerups(arena);
         if (allowBlocking.checked) {
             this.checkForMissiles(arena);
         }
@@ -74,7 +94,6 @@ class Missile {
     draw(ctx, arena) {
         if (this.state !== "fired") return;
         const energyScore = Math.max(1, this.energy / MAX_MISSILE_ENERGY);
-        const hexOpacity = (~~(energyScore * 255)).toString(16).padStart(2, "0");
         const missileSize = Math.max(MAX_MISSILE_SIZE, MAX_MISSILE_SIZE * energyScore);
         this.size = Math.max(MIN_MISSILE_SIZE, missileSize);
         ctx.save();
@@ -120,12 +139,6 @@ class Missile {
                     };
                     this.owner.missilesFired++;
                     this.owner.missilesHit++;
-                    if (this.owner.matchScore) { // Tank's missiles
-                        this.owner.matchScore += Math.max(0, damage) * DAMAGE_DEALT_POINTS;
-                    } 
-                    else if (this.owner.owner?.matchScore) { // Airplane's missiles.
-                        this.owner.owner.matchScore += Math.max(0, damage) * DAMAGE_DEALT_POINTS;
-                    }
                     tank.energy = Math.max(0, tank.energy - damage);
                     if (tank.energy <= 0) {
                         tank.explosionDirection = this.aim;
@@ -171,6 +184,24 @@ class Missile {
             }
         });
     }
+
+    checkForPowerups(arena) {
+        if (this.state !== "fired") return;
+        arena.powerups.forEach((powerup) => {
+            const dx = powerup.x - this.x;
+            const dy = powerup.y - this.y;
+            const distance = Math.sqrt(dx ** 2 + dy ** 2);
+            if (distance < this.size + powerup.size) {
+                this.state = "exploding";
+                powerup.amount -= this.energy * POWERUP_DAMAGE_MULTIPLIER;
+                if (powerup.amount <= 0) powerup.duration = 0;
+                if (!this.hasHit) {
+                    this.owner.missilesHit++;
+                    this.hasHit = true;
+                }
+            }
+        });
+    }    
 
     explode(ctx, arena) {
         if (!showAnimation.checked) return;

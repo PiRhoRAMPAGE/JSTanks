@@ -758,7 +758,7 @@ function main(tank, arena) {
   // Fill color
   const energyGrade = Math.min(1, tank.energy / 1000);
   const colorShade = energyGrade ** (1 / 4);
-  const rHex = colorTankPart(colorShade);
+  const rHex = "00";//colorTankPart(colorShade);
   tank.fillColor = `#${rHex}0066`;
 
   // Tread color

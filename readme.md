@@ -22,7 +22,6 @@
 - If your tank is struck by a missile, the amount of energy you lose is equivalent to the energy the missile had left at the moment of impact.
 
 
-
 ## Game Interaction and Fair Play
 
 Your tank's code must only interact with the game via the `tank` and `arena` objects passed as arguments
@@ -30,7 +29,6 @@ to your `main` function. These objects are your sole interfaces for sensing the 
 tank. Directly accessing or modifying any other game elements, variables, or functions outside of these `tank` and `arena` objects
 is considered cheating. It violates the intended game mechanics, creates an unfair advantage, and undermines the integrity of
 the challenge. For fair play, limit your code's interaction exclusively to the properties of the input tank and arena objects.
-
 
 
 ## Game Constants
@@ -64,11 +62,7 @@ the challenge. For fair play, limit your code's interaction exclusively to the p
 | `RADIANS`                        | Number       | The conversion factor for converting degrees to radians (equal to `Math.PI / 180`).
 | `MAX_MATCHES`                    | Number       | The maximum number of matches a game can run for.
 | `MAX_ITERATIONS`                 | Number       | The maximum number of iterations a match can run for.
-| `DAMAGE_DEALT_POINTS`            | Number       | The amount of points awarded for for damage your tank deals to other tanks (this amount is multiplied by the damage dealt at every shot).
-| `SURVIVAL_BONUS_POINTS`          | Number       | The amount of bonus points awarded to the winner of the match for survival (this amount is multiplied by the winner's remaining energy at the end of the match).
-| `ACCURACY_BONUS_POINTS`          | Number       | The amount of bonus points awarded to the winner of the match for accuracy (this amount is multiplied by the winner's accuracy percentage at the end of the match).
 | `MOVEMENT_COST_MULTIPLIER`       | Number       | The multiplier for the energy cost of movement.
-| `TANK_SPEED_BONUS_POINTS`        | Number       | The amount of points awarded for for absolute speed of your tank (this amount is multiplied by the absolute value of the speed of your tank during every iteration).
 | `MISSILE_ENERGY_MULTIPLIER`      | Number       | The multiplier for missile energy.
 | `GUN_HEAT_MULTIPLIER`            | Number       | The multiplier for `gunHeat` for tanks.
 | `MAX_GUN_HEAT`                   | Number       | The maximum possible `gunHeat` for tanks.
@@ -76,7 +70,6 @@ the challenge. For fair play, limit your code's interaction exclusively to the p
 | `MIN_POWERUP_AMOUNT`             | Number       | The minimum amount for powerups.
 | `MAX_POWERUP_AMOUNT`             | Number       | The maximum amount for powerups.
 | `POWERUP_PICKUP_DURATION`        | Number       | The duration in intervals powerups remain on the screen.
-
 
 ## Read-Only Properties
 
@@ -98,6 +91,7 @@ the challenge. For fair play, limit your code's interaction exclusively to the p
 | `tank.wins`                      | Number       | The current number of matches your tank has won.
 | `tank.losses`                    | Number       | The current number of matches your tank has lost.
 | `tank.score`                     | Number       | The current score of your tank.
+| `tank.avgScore`                  | Number       | The average score of your tank.
 | `tank.iteration`                 | Number       | The current game tick or iteration number of the match.
 | `tank.energy`                    | Number       | The amount of energy your tank has remaining.
 | `tank.x`                         | Number       | Your tank's current x-coordinate in the arena.
@@ -174,30 +168,28 @@ the challenge. For fair play, limit your code's interaction exclusively to the p
 |    - `y`                         | Number       | The current y-coordinate of the detected powerup in the arena.
 
 
-
 ## Controllable Properties
 
-| Property Name                    | Data Type    | Acceptable Value       | Default Value | Description
-| -------------------------------- | ------------ | ---------------------- | ------------- | -----------------------------------------------------------------------------------------------------------------------------------------------------
-| `tank.debug`                     | Object       | Canvas 2D Methods      | `ctx` Proxy   | A drawing context for debugging purposes. Coordinates are auto-centered (0,0 is the arena middle). Ignores all calls if debugging is disabled in the UI. 
-| `tank.message`                   | String       | Max Length: 64         | ""            | A message to be displayed above your tank during the match.
-| `tank.victoryMessage`            | String       | Max Length: 64         | "Winner"      | A message displayed above your tank when it wins.
-| `tank.color`                     | String       | Hexadecimal Code       | "#000000"     | The outline color of your tank's body.
-| `tank.fillColor`                 | String       | Hexadecimal Code       | "#FFFFFF"     | The fill color of your tank's body.
-| `tank.treadColor`                | String       | Hexadecimal Code       | "#808080"     | The color of your tank's treads.
-| `tank.gunColor`                  | String       | Hexadecimal Code       | "#404040"     | The color of your tank's gun.
-| `tank.radarColor`                | String       | Hexadecimal Code       | "#00FFFF"     | The color of your tank's radar.
-| `tank.speed`                     | Number       | -1 to 1                | 0             | The desired speed of your tank, where `-1` is full reverse, `0` is stop, and `1` is full forward. The actual speed is determined by `tank.speed * MAX_ACTUAL_SPEED`.
-| `tank.bodyTurn`                  | Number       | -1 to 1                | 0             | How much to turn the tank's body per iteration (`-1` = `MAX_BODY_TURN_DEGREES` left, `0` no turn, `1` = `MAX_BODY_TURN_DEGREES` right).
-| `tank.gunTurn`                   | Number       | -1 to 1                | 0             | How much to turn the tank's turret relative to the body per iteration (`-1` = `MAX_GUN_TURN_DEGREES` left, `0` no turn, `1` = `MAX_GUN_TURN_DEGREES` right).
-| `tank.radarTurn`                 | Number       | -1 to 1                | 0             | How much to turn the radar relative to the body and gun per iteration (`-1` = `MAX_RADAR_TURN_DEGREES` left, `0` no turn, `1` = `MAX_RADAR_TURN_DEGREES` right).
-| `tank.radarArc`                  | Number       | 0 to 1                 | 1             | The width of your radar's scanning arc (`0` = 0 degrees, `1` = `MAX_RADAR_ARC_DEGREES` degrees, the radar is centered on the `radarAim`, and the tank detects everything inside of the `radarArc` instantly).
-| `tank.handicap`                  | Number       | 0 to 1                 | 0             | An optional handicap (`0` full damage, `0.5` half damage, `1` no damage). Higher values reduce damage dealt to targets.
-| `tank.retained`                  | JSON Object  | Any Valid JSON         | {}            | An empty JSON object for storing persistent data across iterations.
-| `tank.indicator`                 | Object       | Expected Properties    | {}            | An object containing the color and intensity values for your tanks indicator light.
-|    - `color`                     | String       | Hexadecimal Code       | "#00FF00"     | The color of your tanks indicator light
-|    - `intensity`                 | Number       | 0 to 1                 | 0             | The intensity (brightness) of your tanks indicator light
-
+| Property Name                    | Data Type    | Acceptable Value    | Default Value | Description
+| -------------------------------- | ------------ | ------------------- | ------------- | -----------------------------------------------------------------------------------------------------------------------------------------------------
+| `tank.debug`                     | Object       | Canvas 2D Methods   | `ctx` Proxy   | A drawing context for debugging purposes. Coordinates are auto-centered (0,0 is the arena middle). Ignores all calls if debugging is disabled in the UI. 
+| `tank.message`                   | String       | Max Length: 64      | ""            | A message to be displayed above your tank during the match.
+| `tank.victoryMessage`            | String       | Max Length: 64      | "Winner"      | A message displayed above your tank when it wins.
+| `tank.color`                     | String       | Hexadecimal Code    | "#000000"     | The outline color of your tank's body.
+| `tank.fillColor`                 | String       | Hexadecimal Code    | "#FFFFFF"     | The fill color of your tank's body.
+| `tank.treadColor`                | String       | Hexadecimal Code    | "#808080"     | The color of your tank's treads.
+| `tank.gunColor`                  | String       | Hexadecimal Code    | "#404040"     | The color of your tank's gun.
+| `tank.radarColor`                | String       | Hexadecimal Code    | "#00FFFF"     | The color of your tank's radar.
+| `tank.speed`                     | Number       | -1 to 1             | 0             | The desired speed of your tank, where `-1` is full reverse, `0` is stop, and `1` is full forward. The actual speed is determined by `tank.speed * MAX_ACTUAL_SPEED`.
+| `tank.bodyTurn`                  | Number       | -1 to 1             | 0             | How much to turn the tank's body per iteration (`-1` = `MAX_BODY_TURN_DEGREES` left, `0` no turn, `1` = `MAX_BODY_TURN_DEGREES` right).
+| `tank.gunTurn`                   | Number       | -1 to 1             | 0             | How much to turn the tank's turret relative to the body per iteration (`-1` = `MAX_GUN_TURN_DEGREES` left, `0` no turn, `1` = `MAX_GUN_TURN_DEGREES` right).
+| `tank.radarTurn`                 | Number       | -1 to 1             | 0             | How much to turn the radar relative to the body and gun per iteration (`-1` = `MAX_RADAR_TURN_DEGREES` left, `0` no turn, `1` = `MAX_RADAR_TURN_DEGREES` right).
+| `tank.radarArc`                  | Number       | 0 to 1              | 1             | The width of your radar's scanning arc (`0` = 0 degrees, `1` = `MAX_RADAR_ARC_DEGREES` degrees, the radar is centered on the `radarAim`, and the tank detects everything inside of the `radarArc` instantly).
+| `tank.handicap`                  | Number       | 0 to 1              | 0             | An optional handicap (`0` full damage, `0.5` half damage, `1` no damage). Higher values reduce damage dealt to opponents.
+| `tank.retained`                  | JSON Object  | Any Valid JSON      | {}            | An empty JSON object for storing persistent data across iterations.
+| `tank.indicator`                 | Object       | Expected Properties | {}            | An object containing the color and intensity values for your tanks indicator light.
+|    - `color`                     | String       | Hexadecimal Code    | "#00FF00"     | The color of your tanks indicator light
+|    - `intensity`                 | Number       | 0 to 1              | 0             | The intensity (brightness) of your tanks indicator light
 
 
 ## Tank Methods
@@ -209,6 +201,7 @@ the challenge. For fair play, limit your code's interaction exclusively to the p
 | `tank.distanceTo(x, y)`          | Number       | Returns the distance from your tank to the specified `x` and `y` coordinates.
 | `tank.fire(energy)`              | Number       | Fires a missile with the specified `energy` multiplied times `MISSILE_ENERGY_MULTIPLIER`. The missile energy is limited `MAX_MISSILE_ENERGY`. Can not fire if `tank.gunHeat > 0` Returns `id` of fired missile (used as an index for `tank.missiles`). Missiles lose `MISSILE_FLIGHT_COST` units of energy per iteration.
 
+
 ## Arena Methods
 
 | Method Name                      | Returns      | Description
@@ -218,19 +211,8 @@ the challenge. For fair play, limit your code's interaction exclusively to the p
 | `arena.contains(x, y, margin)`   | Boolean      | `true` if the specified point is within the margins of the arena, `false` otherwise.
 
 
-## Powerups
-
-| Powerup Name    | Icon           | Returns      | Description
-| -------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-| `armor`         | 🛡️             | N/A          | Reduces damage taken by missiles and collisions by 50%.
-| `energy`        | 🔋             | N/A          | Increases your tank's energy by the specified amount. 
-| `speed`         | ⚡️             | N/A          | Doubles the number of iterations your tank gets per frame.
-| `guncool`       | ❄️             | N/A          | Decreases gunheat by half and doubles the guns rate of cooling. 
-| `firepower`     | 🔥             | N/A          | Doubles the energy of missiles fired by your tank (energy becomes `energy * 2 * MISSILE_ENERGY_MULTIPLIER`). 
-| `airstrike`     | ✈             | N/A          | Calls in a support aircraft to fly over the arena and fire missiles at the enemy tank.
-
-
 ## Math Functions (some common functions)
+
 | Function Name                    | Returns      | Description
 | -------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 | `clamp(number, min, max)`        | Number       | Restricts the range of `number` from `min` to `max`.
@@ -240,28 +222,31 @@ the challenge. For fair play, limit your code's interaction exclusively to the p
 | `normalizeAngle(angle)`          | Number       | Returns the angle (in degrees) normalized from -180 degrees to 180 degrees.
 | `dotProduct2D(x1, y1, x2, y2)`   | Number       | Returns the dot product of the specified vectors.
 
+
 ## URL Parameters
+
 | URL Parameter                    | Data Type    | Description
 | -------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 | `a`                              | String       | The file name for the default tank A (case sensitive, omit the .js).
 | `b`                              | String       | The file name for the default tank B (case sensitive, omit the .js).
 | `matches`                        | Number       | The maximum number of matches to allow this game to run.
-| `pspawn`                         | Number       | The probability of spawning a pickup on any iteration (`0` to `1`, default is `0.002`)
+| `pspawn`                         | Number       | The probability of spawning a powerup on any iteration (`0` to `1`, default is `0.002`)
+| `seed`                           | Number       | The seed used for randomizing the order for tournament matches.
 | `start`                          | N/A          | If included the game will automatically start with the default tanks.
 | `headless`                       | N/A          | If included animations will be disabled be default.
 | `tournament`                     | N/A          | If included the game will run a round robin tournament (not including tanks who's name begin with an underscore).
 
 
-## Change Log
+## Powerups
 
-- Added `MAX_MATCHES` constant to reload page after specified number of matches.
-- Added URL parameters for tank selection, max matches, and headless mode.
-- Added muzzel flash when tanks fire.
-- Added smoke and sparks particle effect for damaged tanks.
-- Added tank debris particle effect, and screen flash for exploding tanks.
-- Changed `tank.name` so that it is a read only value (the file name of the bot).
-- Added `tank.powerupCollected` boolean (true if a power up was collected during this iteration).
-- Added URL parameters for powerup spawn rate, auto-start, and tournament mode.
-- Added `armor` and `airstrike` powerups.
-- Added sounds for tank's, airplanes, and powerup collection.
-- Changed `sounds.js` to use a library of cached sounds, instead of creating a new one every time.
+| Powerup Name    | Icon           | Description
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| `armor`         | 🛡️             | Reduces damage taken by missiles and collisions by 50%.
+| `energy`        | 🔋             | Increases your tank's energy by the specified amount. 
+| `repair`        | 🧰             | While active tank regains 2 units of energy per iteration. 
+| `speed`         | ⚡️             | Doubles the number of iterations your tank gets per frame.
+| `satlink`       | 📡             | Gives the radar full arena knowledge via satelite linkup.
+| `guncool`       | ❄️             | Decreases gunheat by half and doubles the guns rate of cooling. 
+| `firepower`     | 🔥             | Doubles the energy of missiles fired by your tank (energy becomes `energy * 2 * MISSILE_ENERGY_MULTIPLIER`). 
+| `airstrike`     | ✈             | Calls in a support aircraft to fly over the arena and fire missiles at the opponent tank with the highest energy.
+| `smart missiles`| 🧠             | Causes missiles fired by your tank to slightly self correct their trajectories.

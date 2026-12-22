@@ -1,19 +1,44 @@
+const P_ARMOR = 0;
+const P_ENERGY = 1;
+const P_REPAIR = 2;
+const P_SPEED = 3;
+const P_SATLINK = 4;
+const P_GUNCOOL = 5;
+const P_FIREPOWER = 6;
+const P_AIRSTRIKE = 7;
+const P_SMART = 8;
 
 function spawnPowerup(powerupType, amount, x, y) {
     if (arena.powerups.length > 0) return;
-    const options = [
-        { type: "armor", amount: MAX_POWERUP_AMOUNT },
-        { type: "energy", amount: MAX_POWERUP_AMOUNT },
-        { type: "speed", amount: MAX_POWERUP_AMOUNT },
-        { type: "guncool", amount: MAX_POWERUP_AMOUNT },
-        { type: "firepower", amount: MAX_POWERUP_AMOUNT },
-        { type: "airstrike", amount: MAX_POWERUP_AMOUNT },
+    const options = [ 
+        // Adjust the weights to adjust probability of selection
+        { type: "armor",            weight: 1.0 }, // Energy powerups
+        { type: "energy",           weight: 1.0 },
+        { type: "repair",           weight: 1.0 },
+        { type: "speed",            weight: 1.0 }, // Attribute powerups
+        { type: "satlink",          weight: 1.0 },
+        { type: "guncool",          weight: 1.0 }, // Weapon powerups
+        { type: "firepower",        weight: 1.0 }, 
+        { type: "airstrike",        weight: 1.0 },
+        { type: "smart missiles",   weight: 1.0 }
     ];
-    const numAvailable = (arena.airplanes.length > 0) ? 4 : 5;
-    const selectedIndex = (typeof powerupType === "number") ? powerupType : ~~(Math.random() * numAvailable);
-    const selectedPowerup = options[selectedIndex];
+    let selectedPowerup;
+    if (typeof powerupType === "number" && options[powerupType]) {
+        selectedPowerup = options[powerupType];
+    } 
+    else {
+        const totalWeight = options.reduce((sum, opt) => sum + opt.weight, 0);
+        let random = Math.random() * totalWeight;
+        for (const opt of options) {
+            if (random < opt.weight) {
+                selectedPowerup = opt;
+                break;
+            }
+            random -= opt.weight;
+        }
+    }
     const powerupAmount = amount || Math.max(MIN_POWERUP_AMOUNT, MAX_POWERUP_AMOUNT * Math.random());
-    let powerup = new PowerUp(selectedPowerup.type, powerupAmount, x, y);
+    let powerup = new PowerUp(selectedPowerup.type, powerupAmount, x, y);    
     powerupsSpawned++;
     arena.powerups.push(powerup);
 }
@@ -25,7 +50,7 @@ class PowerUp {
         this.state = "active";
         this.size = TANK_SIZE;
         this.duration = POWERUP_PICKUP_DURATION;
-        const margin = this.size * 5;
+        const margin = this.size * 3;
         this.x = x || (-ARENA_WIDTH / 2 + margin) + (Math.random() * ARENA_WIDTH - margin * 2);
         this.y = y || (-ARENA_HEIGHT / 2 + margin) + (Math.random() * ARENA_HEIGHT - margin *  2);
         if (this.x < -ARENA_WIDTH / 2 + margin) {
@@ -52,6 +77,10 @@ class PowerUp {
             this.color = "#ffd500";
             this.symbol = "⚡️";
         }
+        if (type === "satlink") {
+            this.color = "#ff00ff";
+            this.symbol = "📡";
+        }
         if (type === "guncool") {
             this.color = "#6666ff";
             this.symbol = "❄️";
@@ -60,9 +89,17 @@ class PowerUp {
             this.color = "#ff3200";
             this.symbol = "🔥";
         }
+        if (type === "repair") {
+            this.color = "#44ffff";
+            this.symbol = "🧰";
+        }
         if (type === "airstrike") {
             this.color = "#ffffff";
             this.symbol = "✈";
+        }
+        if (type === "smart missiles") {
+            this.color = "#ff8888";
+            this.symbol = "🧠";
         }
     }
     

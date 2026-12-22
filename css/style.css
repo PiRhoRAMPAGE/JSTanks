@@ -166,9 +166,7 @@ canvas {
     z-index: 9999;
     display: flex;
     flex-direction: column;
-    /* Default to vertical stacking */
     align-items: center;
-    /* Center items vertically */
     height: 100vh;
     background-color: #000000;
     display: none;
@@ -185,6 +183,12 @@ canvas {
 }
 .trHeader {
     background-color: #3c3c3c;
+}
+.trStat {
+    font-size: 2em;
+}
+.right {
+    text-align: right;
 }
 
 #selSpeed {
@@ -299,25 +303,48 @@ canvas {
     transition: transform 0.2s ease, color 0.2s ease;
 }
 
-th:last-child {
-    text-align: center;
-}
-
 .col-matches {
     text-align: right;
     padding-right: 25px !important; 
     font-variant-numeric: tabular-nums;
 }
 
+.col-stats {
+    text-align: right !important;
+    font-variant-numeric: tabular-nums;
+}
+
+
 td:nth-child(2) {
-    text-align: center;
+    text-align: right;
     font-variant-numeric: tabular-nums;
 }
 
 td:nth-child(3) {
-    text-align: center;
+    text-align: right;
     font-variant-numeric: tabular-nums;
 }
+
+td:nth-child(4) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+td:nth-child(5) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+td:nth-child(6) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+td:nth-child(7) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
 
 /* When the row is 'active' (expanded), rotate the arrow */
 .trHeader.active td:first-child::before {

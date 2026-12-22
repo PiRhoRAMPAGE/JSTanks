@@ -1,20 +1,29 @@
 let gameId = 0;
 let gameOver = false;
+let errorDetected = false;
 let iteration = 0;
 let tanks = [];
-let arena = {};
+let arena = {
+    time: 0,
+    width: ARENA_WIDTH,
+    height: ARENA_HEIGHT,
+    tanks: tanks,
+    airplanes: [],
+    missiles: [],
+    powerups: [],
+    powerupsSpawned: 0,
+};
 let winCounts = [0, 0];
 let powerupsSpawned = 0;
 let powerupsCollected = [0, 0];
 let powerupsCollectedPercentage = [0, 0];
-let scores = [0, 0];
-let scoreData = {};
+let avgScore = [0, 0];
+let matchScore = {};
 let winsData = {};
 let scorePercentage = {};
-let scorePercentageDif = {};
+let avgDominance = [0, 0];
 let winPercentage = {};
 let gameCount = 0;
-let winBalance = {};
 let missilesFired = [0, 0];
 let missilesHit = [0, 0];
 let tankCollisions = [0, 0];
@@ -22,10 +31,8 @@ let missileCollisions = [0, 0];
 let missileInterceptions = [0, 0];
 let wallCollisions = [0, 0];
 let accuracy = {};
-let accuracyPercentageDif = {};
 let energy = [0, 0];
 let avgEnergy = {};
-let avgEnergyDif = {};
 let totalGameDuration = 0;
 let gameTimeInSeconds = 0;
 let lastTime = 0;
@@ -68,29 +75,34 @@ function startGame() {
     gameOver = false;
     iteration = 0;
     tanks = [];
-    arena = {};
+    arena = {
+        time: 0,
+        width: canvas.width,
+        height: canvas.height,
+        tanks: tanks,
+        airplanes: [],
+        missiles: [],
+        powerups: [],
+        powerupsSpawned: 0,
+    };
     winCounts = [0, 0];
     powerupsSpawned = 0;
     powerupsCollected = [0, 0];
     powerupsCollectedPercentage = [0, 0];
-    scores = [0, 0];
-    scoreData = {};
+    avgScore = [0, 0];
+    matchScore = {};
     winsData = {};
     scorePercentage = {};
-    scorePercentageDif = {};
     winPercentage = {};
     gameCount = 0;
-    winBalance = {};
     missilesFired = [0, 0];
     missilesHit = [0, 0];
     tankCollisions = [0, 0];
     missileCollisions = [0, 0];
     wallCollisions = [0, 0];
     accuracy = {};
-    accuracyPercentageDif = {};
     energy = [0, 0];
     avgEnergy = {};
-    avgEnergyDif = {};
     totalGameDuration = 0;
     gameTimeInSeconds = 0;
     lastTime = 0;
@@ -107,7 +119,16 @@ function newGame() {
     }
     iteration = 0;
     tanks = [];
-    arena = {};
+    arena = {
+        time: 0,
+        width: canvas.width,
+        height: canvas.height,
+        tanks: tanks,
+        airplanes: [],
+        missiles: [],
+        powerups: [],
+        powerupsSpawned: 0,
+    };
     gameOver = false;
     gameCount++;
 
@@ -163,6 +184,10 @@ function gameLoop() {
 }
 
 function animate(currentTime) {
+    if (errorDetected) {
+        if (gameLooper) clearTimeout(gameLooper);
+        return; 
+    }
     gameLooper = setTimeout(() => {
         // I would prefer to use requestAnimationFrame, but for some reason it was causing issues
         animate(Date.now());
@@ -189,7 +214,7 @@ function animate(currentTime) {
     }
 
     if (paused) {
-        ctx.fillStyle = "#000000";
+        ctx.fillStyle = "#00000001";
         ctx.strokeStyle = "#ffffff";
         ctx.fillRect(0, 0, arena.width, arena.height);
         ctx.strokeRect(0, 0, arena.width, arena.height);
@@ -213,10 +238,10 @@ function animate(currentTime) {
 
     for (let i = 0; i < gameSpeed; i++) {
         // Exit conditions
-        if (!arena || arena.tanksRemaining === 0) {
+        if (!arena || arena.tanksRemaining === 0 || errorDetected) {
             return;
         }
-        if (gameCount >= MAX_MATCHES) {
+        if (gameCount > MAX_MATCHES) {
             if (isTournament) {
                 if (getNextMatch()) {
                     startGame(); // Just reset the state and keep going!
@@ -290,8 +315,8 @@ function animate(currentTime) {
                 ctx.strokeStyle = "#000000";
                 ctx.lineWidth = 1;
                 ctx.fillStyle = "#ffffff";
-                ctx.strokeText(`${~~scores[p1.index] + ~~p1.matchScore}`, 6, 19);
-                ctx.fillText(`${~~scores[p1.index] + ~~p1.matchScore} ${pickup}`, 6, 19);
+                ctx.strokeText(`${~~avgScore[p1.index] + ~~p1.matchScore}`, 6, 19);
+                ctx.fillText(`${~~avgScore[p1.index] + ~~p1.matchScore} ${pickup}`, 6, 19);
 
                 // Show tank A wins
                 ctx.textAlign = "right";
@@ -327,8 +352,8 @@ function animate(currentTime) {
                 ctx.strokeStyle = "#000000";
                 ctx.lineWidth = 1;
                 ctx.fillStyle = "#ffffff";
-                ctx.strokeText(`${~~scores[p2.index] + ~~p2.matchScore}`, arena.width - 6, 19);
-                ctx.fillText(`${pickup} ${~~scores[p2.index] + ~~p2.matchScore}`, arena.width - 6, 19);
+                ctx.strokeText(`${~~avgScore[p2.index] + ~~p2.matchScore}`, arena.width - 6, 19);
+                ctx.fillText(`${pickup} ${~~avgScore[p2.index] + ~~p2.matchScore}`, arena.width - 6, 19);
 
                 // Show tank B wins
                 ctx.textAlign = "left";
@@ -357,11 +382,16 @@ function animate(currentTime) {
         });
 
         arena.tanks = arena.tanks.filter((tank) => {
-            for (let tSpeed = 0; tSpeed < tank.speedMultiplier; tSpeed++) {
-                tank.update(ctx, arena);
+            try {
+                for (let tSpeed = 0; tSpeed < tank.speedMultiplier; tSpeed++) {
+                    tank.update(ctx, arena);
+                }
+                if (showAnimation.checked) tank.draw(ctx);
+                return tank.state !== "dead";
             }
-            if (showAnimation.checked) tank.draw(ctx);
-            return tank.state !== "dead";
+            catch (e) {
+                showError(e);
+            }
         });
 
         arena.airplanes = arena.airplanes.filter((airplane) => {
@@ -388,9 +418,6 @@ function animate(currentTime) {
             }
             if (winner.index || winner.index === 0) {
                 winCounts[winner.index]++;
-                const energyBonus = ~~Math.max(0, winner.energy * SURVIVAL_BONUS_POINTS);
-                const accuracyBonus = ~~Math.max(0, winner.accuracy * ACCURACY_BONUS_POINTS);
-                scores[winner.index] += energyBonus + accuracyBonus;
             }
             logGameData(winner);
             tanks[0].state = "dead";
@@ -416,9 +443,6 @@ function animate(currentTime) {
             winner.message = winner.victoryMessage;
             winner.showMessage = 50;
             winCounts[winner.index]++;
-            const energyBonus = ~~Math.max(0, winner.energy * SURVIVAL_BONUS_POINTS);
-            const accuracyBonus = ~~Math.max(0, winner.accuracy * ACCURACY_BONUS_POINTS);
-            scores[winner.index] += energyBonus + accuracyBonus;
             logGameData(winner);
             if (gameSpeed < 100) {
                 setTimeout(newGame, 1000 / gameSpeed);
@@ -466,32 +490,24 @@ function logGameData(winner) {
     missileCollisions[1] += tanks[1].missileCollisions;
     missileInterceptions[0] += tanks[0].missileInterceptions;
     missileInterceptions[1] += tanks[1].missileInterceptions;
-    avgEnergy[tanks[0].name] = ~~(energy[0] / gameCount);
-    avgEnergy[tanks[1].name] = ~~(energy[1] / gameCount);
-    avgEnergyDif[tanks[0].name] = avgEnergy[tanks[0].name] - avgEnergy[tanks[1].name];
-    avgEnergyDif[tanks[1].name] = avgEnergy[tanks[1].name] - avgEnergy[tanks[0].name];
-    scores[0] += tanks[0].matchScore;
-    scores[1] += tanks[1].matchScore;
-    scoreData[tanks[0].name] = scores[0];
-    scoreData[tanks[1].name] = scores[1];
-    scorePercentage[tanks[0].name] = ~~(scores[0] / (scores[0] + scores[1]) * 10000) / 100;
-    scorePercentage[tanks[1].name] = ~~(scores[1] / (scores[0] + scores[1]) * 10000) / 100;
-    scorePercentageDif[tanks[0].name] = ~~((scorePercentage[tanks[0].name] - scorePercentage[tanks[1].name]) * 100) / 100;
-    scorePercentageDif[tanks[1].name] = ~~((scorePercentage[tanks[1].name] - scorePercentage[tanks[0].name]) * 100) / 100;
-    winsData[tanks[0].name] = winCounts[0];
-    winsData[tanks[1].name] = winCounts[1];
-    winPercentage[tanks[0].name] = ~~((winCounts[0] / gameCount) * 10000) / 100;
-    winPercentage[tanks[1].name] = ~~((winCounts[1] / gameCount) * 10000) / 100;
-    winBalance[tanks[0].name] = ~~((winPercentage[tanks[0].name] - winPercentage[tanks[1].name]) * 100) / 100;
-    winBalance[tanks[1].name] = ~~((winPercentage[tanks[1].name] - winPercentage[tanks[0].name]) * 100) / 100;
+    avgEnergy[0] = ~~(energy[0] / gameCount);
+    avgEnergy[1] = ~~(energy[1] / gameCount);
+    avgScore[0] = (avgScore[0] * (gameCount - 1) + tanks[0].matchScore) / gameCount;
+    avgScore[1] = (avgScore[1] * (gameCount - 1) + tanks[1].matchScore) / gameCount;
+    matchScore[0] = tanks[0].matchScore;;
+    matchScore[1] = tanks[1].matchScore;;
+    scorePercentage[0] = ~~(avgScore[0] / (avgScore[0] + avgScore[1]) * 10000) / 100;
+    scorePercentage[1] = ~~(avgScore[1] / (avgScore[0] + avgScore[1]) * 10000) / 100;
+    winsData[0] = winCounts[0];
+    winsData[1] = winCounts[1];
+    winPercentage[0] = ~~((winCounts[0] / gameCount) * 10000) / 100;
+    winPercentage[1] = ~~((winCounts[1] / gameCount) * 10000) / 100;
     missilesHit[0] += tanks[0].missilesHit;
     missilesHit[1] += tanks[1].missilesHit;
     missilesFired[0] += tanks[0].missilesFired;
     missilesFired[1] += tanks[1].missilesFired;
-    accuracy[tanks[0].name] = ~~((missilesHit[0] / missilesFired[0]) * 10000) / 100;
-    accuracy[tanks[1].name] = ~~((missilesHit[1] / missilesFired[1]) * 10000) / 100;
-    accuracyPercentageDif[tanks[0].name] = ~~((accuracy[tanks[0].name] - accuracy[tanks[1].name]) * 100) / 100;
-    accuracyPercentageDif[tanks[1].name] = ~~((accuracy[tanks[1].name] - accuracy[tanks[0].name]) * 100) / 100;
+    accuracy[0] = ~~((missilesHit[0] / missilesFired[0]) * 10000) / 100;
+    accuracy[1] = ~~((missilesHit[1] / missilesFired[1]) * 10000) / 100;
     totalGameDuration += iteration;
 
     tanks[0].elo = tanks[0]?.elo || leaderboard[tanks[0].name]?.elo || 1500;
@@ -507,18 +523,24 @@ function logGameData(winner) {
     const shouldUpdate = gameCount % 100 === 0;
     if (!showAnimation.checked && !shouldUpdate) return;
 
+    const dominance = [
+        matchScore[0] / (matchScore[0] + matchScore[1]) * 100,
+        matchScore[1] / (matchScore[0] + matchScore[1]) * 100
+    ];
+    avgDominance[0] = (avgDominance[0] * (gameCount - 1) + dominance[0]) / gameCount;
+    avgDominance[1] = (avgDominance[1] * (gameCount - 1) + dominance[1]) / gameCount;
     const matchStats = [
         {
             "Statistic": "Wins",
-            ...{ [tanks[0].name]: winsData[tanks[0].name] },
-            ...{ [tanks[1].name]: winsData[tanks[1].name] },
-            "Difference": Math.abs(winsData[tanks[0].name] - winsData[tanks[1].name]),
+            ...{ [tanks[0].name]: winsData[0] },
+            ...{ [tanks[1].name]: winsData[1] },
+            "Difference": Math.abs(winsData[0] - winsData[1]),
         },
         {
             "Statistic": "Win %",
-            ...{ [tanks[0].name]: winPercentage[tanks[0].name] },
-            ...{ [tanks[1].name]: winPercentage[tanks[1].name] },
-            "Difference": ~~(Math.abs(winPercentage[tanks[0].name] - winPercentage[tanks[1].name]) * 100) / 100,
+            ...{ [tanks[0].name]: winPercentage[0] },
+            ...{ [tanks[1].name]: winPercentage[1] },
+            "Difference": ~~(Math.abs(winPercentage[0] - winPercentage[1]) * 100) / 100,
         },
         {
             "Statistic": "Elo",
@@ -527,28 +549,28 @@ function logGameData(winner) {
             "Difference": Math.abs(Math.round(tanks[0].elo - tanks[1].elo)),
         },
         {
-            "Statistic": "Score",
-            ...{ [tanks[0].name]: ~~scoreData[tanks[0].name] },
-            ...{ [tanks[1].name]: ~~scoreData[tanks[1].name] },
-            "Difference": ~~Math.abs(scoreData[tanks[0].name] - scoreData[tanks[1].name]),
+            "Statistic": "Dominance",
+            ...{ [tanks[0].name]: Math.round(dominance[0] * 100) / 100},
+            ...{ [tanks[1].name]: Math.round(dominance[1] * 100) / 100},
+            "Difference": Math.round(Math.abs(dominance[0] - dominance[1]) * 100) / 100,
         },
         {
-            "Statistic": "Score %",
-            ...{ [tanks[0].name]: scorePercentage[tanks[0].name] },
-            ...{ [tanks[1].name]: scorePercentage[tanks[1].name] },
-            "Difference": Math.abs(scorePercentageDif[tanks[0].name]),
+            "Statistic": "Avg Dominance",
+            ...{ [tanks[0].name]: Math.round(avgDominance[0] * 100) / 100 },
+            ...{ [tanks[1].name]: Math.round(avgDominance[1] * 100) / 100 },
+            "Difference": Math.round(Math.abs(avgDominance[0] - avgDominance[1]) * 100) / 100,
         },
         {
             "Statistic": "Avg Energy",
-            ...{ [tanks[0].name]: avgEnergy[tanks[0].name] },
-            ...{ [tanks[1].name]: avgEnergy[tanks[1].name] },
-            "Difference": Math.abs(avgEnergyDif[tanks[0].name]),
+            ...{ [tanks[0].name]: avgEnergy[0] },
+            ...{ [tanks[1].name]: avgEnergy[1] },
+            "Difference": Math.abs(avgEnergy[0] - avgEnergy[1]),
         },
         {
             "Statistic": "Accuracy %",
-            ...{ [tanks[0].name]: accuracy[tanks[0].name] },
-            ...{ [tanks[1].name]: accuracy[tanks[1].name] },
-            "Difference": Math.abs(accuracyPercentageDif[tanks[0].name]),
+            ...{ [tanks[0].name]: accuracy[0] },
+            ...{ [tanks[1].name]: accuracy[1] },
+            "Difference": Math.abs(Math.round((accuracy[0] - accuracy[1]) * 100) / 100),
         },
         {
             "Statistic": "Powerups Collected",
@@ -560,7 +582,7 @@ function logGameData(winner) {
             "Statistic": "Powerups Collected %",
             ...{ [tanks[0].name]: powerupsCollectedPercentage[0] },
             ...{ [tanks[1].name]: powerupsCollectedPercentage[1] },
-            "Difference": ~~Math.abs(powerupsCollectedPercentage[tanks[0].name] - powerupsCollectedPercentage[tanks[1].name]),
+            "Difference": ~~Math.abs(powerupsCollectedPercentage[0] - powerupsCollectedPercentage[1]),
         },
         {
             "Statistic": "Missile Interceptions",
@@ -601,7 +623,7 @@ function logGameData(winner) {
         "Number of Draws": draws + ` (${Math.round(draws / gameCount * 10000) / 100}%)`,
         "Victory Message": (winner.victoryMessage || "Draw."),
         "Match Winner": winner.name,
-        "Game Winner": `${gameWinner} (${winPercentage[gameWinner]}%)`,
+        "Game Winner": gameWinner,
     }
     const stats = {
         "matches": gameCount,
@@ -612,7 +634,8 @@ function logGameData(winner) {
     console.table(gameStats);
     console.table(matchStats);
     if (isTournament) {
-        console.log(`%c Tournament ${Math.round(10000 * tournamentIndex / tournamentMatch.length) / 100}%`, "font-size: 16px;");
+        const timeDif = getTimeDifference(tournamentStart, Date.now());
+        console.log(`%c Tournament ${timeDif} ${Math.round(10000 * tournamentIndex / tournamentMatch.length) / 100}%`, "font-size: 16px;");        
     }
     console.log();
 }
@@ -624,13 +647,18 @@ setInterval(() => {
 }, 1000);
 
 window.addEventListener("error", (e) => {
-    gameOver = true;
-    selGameSpeed.value = 0;
-    console.error(e);
+    errorDetected = true;
+    if (gameLooper) clearTimeout(gameLooper);
+    selGameSpeed.value = 0;    
+    ctx.fillStyle = "rgba(255, 0, 0, 0.5)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);    
+    console.error("Engine halted due to error:", e);
+    alert("An error has occured. Check the console for more details.");
 });
 
-
 function showError(error) {
+    errorDetected = true;
+    if (gameLooper) clearTimeout(gameLooper);
     error = JSON.stringify(error, null, 2);
     const overlay = document.getElementById("overlay");
     overlay.style.zIndex = "9999";
@@ -675,28 +703,41 @@ function calculateTotals(tankName) {
     let totalWins = 0;
     let totalLosses = 0;
     let totalMatches = 0;
+    let aggregatedScore = 0;
+    let aggregatedScorePercentage = 0;
+    let aggregatedAvgExecutionTime = 0;
+
     if (!leaderboard[tankName]) {
-        return { average: 0, wins: 0, losses: 0, matches: 0 };
+        return { average: 0, wins: 0, losses: 0, matches: 0, avgScore: 0 };
     }
-    for (const adversaryName of Object.keys(leaderboard[tankName])) {
-        if (adversaryName.startsWith("_")) {
+
+
+    const adversaries = Object.keys(leaderboard[tankName]);
+    for (const adversaryName of adversaries) {
+        if (adversaryName.startsWith("_") || adversaryName === 'elo' || adversaryName === 'whr') {
             continue;
         }
         const stats = leaderboard[tankName][adversaryName];
-        if (stats && typeof stats.average === 'number' && stats.matches > 0) {
+        if (stats && stats.matches > 0) {
             totalWinPercentages += stats.average;
             totalWins += stats.wins;
             totalLosses += stats.losses;
             totalMatches += stats.matches;
+            aggregatedScore += (stats.totalScore || 0);
+            aggregatedScorePercentage += (stats.totalScorePercentage || 0);
+            aggregatedAvgExecutionTime += (stats.avgExecutionTime * stats.matches || 0);
             numberOfOpponents++;
         }
     }
-    const tournamentAverage = numberOfOpponents > 0 ? totalWinPercentages / numberOfOpponents : 0;
+
     return {
-        average: tournamentAverage,
+        average: numberOfOpponents > 0 ? totalWinPercentages / numberOfOpponents : 0,
         wins: totalWins,
         losses: totalLosses,
         matches: totalMatches,
+        avgScore: totalMatches > 0 ? aggregatedScore / totalMatches : 0 ,
+        avgScorePercentage: totalMatches > 0 ? aggregatedScorePercentage / totalMatches : 0,
+        avgExecutionTime: totalMatches > 0 ? aggregatedAvgExecutionTime / totalMatches : 0,
     };
 }
 
@@ -713,29 +754,50 @@ function updateLeaderboard(winner, tanks) {
         leaderboard[tankBName] = {};
     }
     if (!leaderboard[tankAName][tankBName]) {
-        leaderboard[tankAName][tankBName] = { average: 0, wins: 0, losses: 0, matches: 0 };
+        leaderboard[tankAName][tankBName] = { average: 0, wins: 0, losses: 0, matches: 0, totalScore: 0, totalScorePercentage: 0, avgExecutionTime: 0, ttlExecutionTime: 0 };
     }
     if (!leaderboard[tankBName][tankAName]) {
-        leaderboard[tankBName][tankAName] = { average: 0, wins: 0, losses: 0, matches: 0 };
+        leaderboard[tankBName][tankAName] = { average: 0, wins: 0, losses: 0, matches: 0, totalScore: 0, totalScorePercentage: 0, avgExecutionTime: 0, ttlExecutionTime: 0 };
     }
     const h2hAB = leaderboard[tankAName][tankBName];
     const h2hBA = leaderboard[tankBName][tankAName];
+    h2hAB.totalScore += tankA.matchScore;
+    h2hBA.totalScore += tankB.matchScore;    
+    h2hAB.ttlExecutionTime += tankA.avgExecutionTime;
+    h2hBA.ttlExecutionTime += tankB.avgExecutionTime;    
+    h2hAB.avgExecutionTime = h2hAB.ttlExecutionTime / h2hAB.matches;
+    h2hBA.avgExecutionTime = h2hBA.ttlExecutionTime / h2hBA.matches;    
+    const matchTotal = tankA.matchScore + tankB.matchScore;
+    if (matchTotal > 0) {
+        h2hAB.totalScorePercentage += (tankA.matchScore / matchTotal) * 100;
+        h2hBA.totalScorePercentage += (tankB.matchScore / matchTotal) * 100;
+    } 
+    else {
+        h2hAB.totalScorePercentage += 50;
+        h2hBA.totalScorePercentage += 50;
+    }    
     h2hAB.matches++;
     h2hBA.matches++;
     if (winner && winner.name && winner.name !== "Draw") {
         if (winner.name === tankAName) {
             h2hAB.wins++;
             h2hBA.losses++;
-            h2hAB.average = Math.round(h2hAB.wins / h2hAB.matches * 10000) / 100;
         }
         else if (winner.name === tankBName) {
             h2hBA.wins++;
             h2hAB.losses++;
-            h2hBA.average = Math.round(h2hBA.wins / h2hBA.matches * 10000) / 100;
         }
     }
+    h2hAB.average = Math.round(h2hAB.wins / h2hAB.matches * 10000) / 100;
+    h2hBA.average = Math.round(h2hBA.wins / h2hBA.matches * 10000) / 100;
     const totalsA = calculateTotals(tankAName);
     const totalsB = calculateTotals(tankBName);
+    leaderboard[tankAName]._avgScore = totalsA.avgScore;
+    leaderboard[tankBName]._avgScore = totalsB.avgScore;
+    leaderboard[tankAName]._avgExecutionTime = totalsA.avgExecutionTime;
+    leaderboard[tankBName]._avgExecutionTime = totalsB.avgExecutionTime;
+    leaderboard[tankAName]._avgScorePercentage = totalsA.avgScorePercentage;
+    leaderboard[tankBName]._avgScorePercentage = totalsB.avgScorePercentage;
     leaderboard[tankAName].elo = tankA.elo;
     leaderboard[tankAName]._average = totalsA.average;
     leaderboard[tankAName]._total = totalsA.matches;
@@ -753,24 +815,28 @@ function updateLeaderboard(winner, tanks) {
 
 function generateLeaderboardTable() {
     leaderboard = updateLeaderboardWithWHR(leaderboard);
-    let tableHTML = `<br><h3>Tank's Ranks</h3><table id="tblLeaderboard">`;
+    let tableHTML = `<br><h3>Tank's Ranks</h3>`;
+    tableHTML += `<table id="tblLeaderboard">`;
     const tankNames = Object.keys(leaderboard).sort((a, b) => {
         const avgA = leaderboard[a].whr || 0;
         const avgB = leaderboard[b].whr || 0;
         return avgB - avgA;
     });
     if (tankNames.length > 0) {
-        tableHTML += `<thead><tr><th>Tank</th><th>Elo</th><th>WHR</th><th>Win %</th><th>Matches</th></tr></thead><tbody>`;
+        tableHTML += `<thead><tr><th>Tank</th><th>Exec. (&micro;s)</th><th>Elo</th><th>WHR</th><th>Dominance</th><th>Win Rate</th><th>Matches</th></tr></thead><tbody>`;
     }
     tankNames.forEach((tankAName) => {
         const tankAOverallStats = leaderboard[tankAName];
+        const tankAOverallDominance = tankAOverallStats ? (tankAOverallStats._avgScorePercentage || 0) : 0;
         const tankAOverallWinPct = tankAOverallStats ? (tankAOverallStats._average || 0) : 0;
         tableHTML += `<tr class="trHeader" onclick="toggleVsRows('${tankAName}')" style="cursor:pointer;">`;
         tableHTML += `<td><strong>${tankAName}</strong></td>`;
-        tableHTML += `<td><strong>${Math.round(tankAOverallStats.elo)}</strong></td>`;
-        tableHTML += `<td><strong>${Math.round(tankAOverallStats.whr)}</strong></td>`;
-        tableHTML += `<td><strong>${tankAOverallWinPct.toFixed(2)}%</strong></td>`;
-        tableHTML += `<td class="col-matches"><strong>${tankAOverallStats._total}</strong></td>`;
+        tableHTML += `<td class="col-stats"><strong>${(tankAOverallStats._avgExecutionTime || 0).toFixed(2)}</strong></td>`;
+        tableHTML += `<td class="col-stats"><strong>${Math.round(tankAOverallStats.elo)}</strong></td>`;
+        tableHTML += `<td class="col-stats"><strong>${Math.round(tankAOverallStats.whr)}</strong></td>`;
+        tableHTML += `<td class="col-stats"><strong>${(tankAOverallDominance.toFixed(2))}%</strong></td>`;
+        tableHTML += `<td class="col-stats"><strong>${tankAOverallWinPct.toFixed(2)}%</strong></td>`;
+        tableHTML += `<td class="col-stats"><strong>${tankAOverallStats._total}</strong></td>`;
         tableHTML += `</tr>`;
         tankNames.forEach((tankBName) => {
             if (tankAName === tankBName) return;
@@ -791,23 +857,53 @@ function generateLeaderboardTable() {
                 if (whrDif > 0) {
                     whrDifColor = "#66ff66";
                     whrDif = `+${whrDif}`;
-                }
+                }               
                 const isCurrentMatchup = tankAName === tanks[0]?.name || tankAName === tanks[1]?.name;
                 const display = isCurrentMatchup ? "table-row" : "none";
+                const h2hAvgDominance = h2hAB.totalScorePercentage / h2hAB.matches; 
+                let winColor = "#dadb8a";
+                if (tankAWinPct < 50) winColor = "#ff6666";
+                if (tankAWinPct > 50) winColor = "#66ff66";
+                let domColor = "#dadb8a";
+                if (h2hAvgDominance < 50) domColor = "#ff6666";
+                if (h2hAvgDominance > 50) domColor = "#66ff66";
                 tableHTML += `<tr class="child-row" data-parent="${tankAName}" style="display:${display}; background-color: #2a2a2a;">`;
                 tableHTML += `<td class="col-vs-name" style="padding-left: 20px;">vs. ${tankBName}</td>`;
-                tableHTML += `<td style="color: ${eloDifColor}">${eloDif}</td>`;
-                tableHTML += `<td style="color: ${whrDifColor}">${whrDif}</td>`;
-                tableHTML += `<td>${tankAWinPct.toFixed(2)}%</td>`;
-                tableHTML += `<td class="col-matches">${h2hAB.matches}</td>`;
+                tableHTML += `<td clsss="col-stats">${(h2hAB.avgExecutionTime || 0).toFixed(2)}</td>`;
+                tableHTML += `<td clsss="col-stats" style="color: ${eloDifColor}">${eloDif}</td>`;
+                tableHTML += `<td clsss="col-stats" style="color: ${whrDifColor}">${whrDif}</td>`;
+                tableHTML += `<td clsss="col-stats" style="color: ${domColor}">${h2hAvgDominance.toFixed(2)}%</td>`;
+                tableHTML += `<td clsss="col-stats" style="color: ${winColor}">${tankAWinPct.toFixed(2)}%</td>`;
+                tableHTML += `<td class="col-stats">${h2hAB.matches}</td>`;
                 tableHTML += `</tr>`;
             }
         });
     });
+    if (isTournament) {
+        const timeDif = getTimeDifference(tournamentStart, Date.now());
+        const matchDecimal = gameCount / MAX_MATCHES;
+        const tournamentDecimal = (tournamentIndex + matchDecimal) / tournamentMatch.length;
+        const matchProgress = (matchDecimal * 100).toFixed(2);
+        const tournamentProgress = (tournamentDecimal * 100).toFixed(2);
+        tableHTML += `
+            <tr class="trStat">
+                <td colspan=5>Time Elapsed:</td> 
+                <td colspan=2 class="right">${timeDif}</td>
+            </tr>
+            <tr class="trStat">
+                <td colspan=5>Tournament</td> 
+                <td colspan=2 class="right">${tournamentProgress}%</td>
+            </tr>
+            <tr class="trStat">
+                <td colspan=5>Match</td> 
+                <td colspan=2 class="right">${matchProgress}%</td>
+            </tr>
+        `;
+    }
     if (tankNames.length > 0) {
         tableHTML += `</tbody></table><button id="btnResetLeaderboard" onclick="resetRanks()">Reset Ranks</button>`;
-    } else {
-        tableHTML += "<br>You must run at least one match first.";
+    } else if (!isTournament) {
+        tableHTML += "<br>No leaderboard data has been generated yet.";
     }
     return tableHTML;
 }

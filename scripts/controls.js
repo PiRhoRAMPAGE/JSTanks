@@ -74,6 +74,13 @@ const keyDown = {};
 
 document.addEventListener("keydown", (event) => {
     keyDown[event.key] = true;
+    // Step frame by frame
+    if (event.key === "`") { 
+        toggleView.checked = true;
+        selGameSpeed.value = 1;
+        stepMode = true;
+        stepNextFrame = true;
+    }
 });
 
 document.addEventListener("keyup", (event) => {
@@ -116,13 +123,6 @@ document.addEventListener("keyup", (event) => {
         const direction = keyDown["-"] ? -1 : 1;
         selGameSpeed.value = event.key * direction;
         stepMode = false;
-    }
-
-    if (event.key === "`") {
-        toggleView.checked = true;
-        selGameSpeed.value = 1;
-        stepMode = true;
-        stepNextFrame = true;
     }
 
     if (!isNaN(Number.parseFloat(event.key)) || event.key === "`") {

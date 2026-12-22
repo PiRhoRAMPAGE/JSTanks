@@ -736,13 +736,14 @@ function main(tank, arena) {
 
     // Color tank
     const colorTankPart = (amount) => {
-        const r = Math.round((1 - amount) * 255);
+        let r = Math.round(clamp(1 - amount, 0, 1) * 255);
+        if (isNaN(r)) r = 255;
         return r.toString(16).padStart(2, "0");
     }
 
     // Fill color
     const energyGrade = Math.min(1, tank.energy / 1000);
-    const colorShade = energyGrade ** (1 / 4);
+    const colorShade = clamp(energyGrade ** (1 / 4), 0, 1);
     const rHex = colorTankPart(colorShade);
     tank.fillColor = `#${rHex}0000`;
 
