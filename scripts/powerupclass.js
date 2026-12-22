@@ -137,10 +137,15 @@ class PowerUp {
         playSound("collect");
     }
 
-    draw(ctx, arena) {
+    update() {
         if (this.duration <= 0) this.state = "dead";
         if (this.state !== "active") return;
         this.duration--;
+    }
+
+    draw(ctx, arena) {
+        if (this.duration <= 0) this.state = "dead";
+        if (this.state !== "active") return;
         const opacity = (this.duration / POWERUP_PICKUP_DURATION) ** (1 / 5);
         ctx.save();
         ctx.translate(arena.width / 2, arena.height / 2);

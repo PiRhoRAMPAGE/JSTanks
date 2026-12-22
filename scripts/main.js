@@ -371,6 +371,7 @@ function animate(currentTime) {
         arena.missileInterception = allowBlocking.checked;
 
         arena.powerups = arena.powerups.filter((powerup) => {
+            powerup.update(ctx, arena);
             if (showAnimation.checked && powerup.draw) powerup.draw(ctx, arena);
             return powerup.state !== "dead";
         });

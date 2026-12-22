@@ -89,13 +89,13 @@ class Missile {
         if (allowBlocking.checked) {
             this.checkForMissiles(arena);
         }
+        const energyScore = Math.max(1, this.energy / MAX_MISSILE_ENERGY);
+        const missileSize = Math.max(MAX_MISSILE_SIZE, MAX_MISSILE_SIZE * energyScore);
+        this.size = Math.max(MIN_MISSILE_SIZE, missileSize);
     }
     
     draw(ctx, arena) {
         if (this.state !== "fired") return;
-        const energyScore = Math.max(1, this.energy / MAX_MISSILE_ENERGY);
-        const missileSize = Math.max(MAX_MISSILE_SIZE, MAX_MISSILE_SIZE * energyScore);
-        this.size = Math.max(MIN_MISSILE_SIZE, missileSize);
         ctx.save();
         ctx.translate(arena.width / 2, arena.height / 2);
         ctx.beginPath();
@@ -204,7 +204,10 @@ class Missile {
     }    
 
     explode(ctx, arena) {
-        if (!showAnimation.checked) return;
+        if (!showAnimation.checked) {
+            this.state = "dead";
+            return;
+        }
         if (!this.explosionSize) {
             this.explosionSize = 0;
             this.desiredExplosionSize = this.energy / 20;
